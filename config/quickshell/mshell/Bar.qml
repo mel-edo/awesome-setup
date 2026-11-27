@@ -18,6 +18,7 @@ Scope {
     property bool btConnected: false
     property bool vpnConnected: false
     property string vpnName: ""
+    property bool pendingNetworkRefresh: false
     property int savedBriLevel: 50
     property string savedPowerProfile: "balanced"
 
@@ -49,6 +50,12 @@ Scope {
                 root.btConnected = parts[2]?.trim() === "1"
                 root.vpnConnected = parts[3]?.trim() === "1"
                 root.vpnName = parts[4]?.trim() || ""
+            }
+        }
+        onExited: {
+            if (root.pendingNetworkRefresh) {
+                root.pendingNetworkRefresh = false
+                globalNetworkProcess.running = true
             }
         }
     }
@@ -429,11 +436,15 @@ Scope {
                                 btConnected: root.btConnected
                                 briLevel: root.savedBriLevel
                                 powerProfile: root.savedPowerProfile
+                                onWifiStateHint: ssid => {
+                                    root.netSsid = ssid
+                                    if (ssid === "") root.netSignal = 0
+                                }
                                 onRequestNetworkRefresh: {
                                     if (globalNetworkProcess.running) {
-                                        Qt.callLater(() => { if (!globalNetworkProcess.running) globalNetworkProcess.running = true; })
+                                        root.pendingNetworkRefresh = true
                                     } else {
-                                        globalNetworkProcess.running = true;
+                                        globalNetworkProcess.running = true
                                     }
                                 }
                             }

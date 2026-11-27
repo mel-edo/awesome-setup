@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-active=$(nmcli -t -f active,ssid,signal dev wifi | grep '^yes:')
+active=$(nmcli -t -f active,ssid,signal dev wifi | grep '^yes:' | head -n 1)
 ssid=$(echo "$active" | cut -d: -f2)
 sig=$(echo "$active" | cut -d: -f3)
 

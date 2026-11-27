@@ -34,6 +34,13 @@ Column {
     property string activeOrConnectingSsid: root.connectingWifi !== "" ? root.connectingWifi : (root.netSsid !== "disconnected" ? root.netSsid : "")
     property bool isWifiConnecting: root.connectingWifi !== ""
     signal requestNetworkRefresh()
+    signal wifiStateHint(string ssid)
+
+    onNetSsidChanged: {
+        if (root.isOpen && !wifiListProcess.running) {
+            wifiListProcess.running = true
+        }
+    }
 
     function startWifiTimeout() {
         resetConnectingWifiTimer.restart()
@@ -217,7 +224,13 @@ Column {
     }
 
     // Toggles and Actions
-    Process { id: wifiToggleProcess }
+    Process {
+        id: wifiToggleProcess
+        onExited: {
+            root.requestNetworkRefresh()
+            if (root.wifiEnabled && !wifiListProcess.running) wifiListProcess.running = true
+        }
+    }
     Process { id: btToggleProcess }
     Process {
         id: wifiActionProcess
@@ -227,7 +240,7 @@ Column {
         onExited: (exitCode) => {
             console.log("[ControlCenter] wifiAction exited: " + exitCode)
             if (exitCode === 0 && root.connectingWifi !== "") {
-                root.netSsid = root.connectingWifi
+                root.wifiStateHint(root.connectingWifi)
             }
             root.connectingWifi = ""
             root.stopWifiTimeout()
@@ -243,7 +256,7 @@ Column {
         }
         onExited: (exitCode) => {
             console.log("[ControlCenter] wifiDisconnect exited: " + exitCode)
-            root.netSsid = ""
+            root.wifiStateHint("")
             root.connectingWifi = ""
             root.stopWifiTimeout()
             root.requestNetworkRefresh()
@@ -270,6 +283,7 @@ Column {
 
     onIsOpenChanged: {
         if (isOpen) {
+            root.requestNetworkRefresh()
             syncWifiState.running = true
             syncBtState.running = true
             if (!savedWifiFetchProcess.running) savedWifiFetchProcess.running = true
